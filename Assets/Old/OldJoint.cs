@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class Joint : MonoBehaviour
+public class OldJoint : MonoBehaviour
 {
 
     [SerializeField] private Vector3 _axis;

@@ -4,7 +4,7 @@ using UnityEngine;
 public class MasterJoint : MonoBehaviour
 {
     [Header("Game Objects")]
-    [SerializeField] private List<Joint> _joints;
+    [SerializeField] private List<OldJoint> _joints;
     [SerializeField] private GameObject _trg;
     [SerializeField] private Link _linkPrefab;
 
