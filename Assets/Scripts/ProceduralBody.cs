@@ -14,6 +14,8 @@ public class ProceduralBody : MonoBehaviour
 {
     [SerializeField] private List<BluePart> _blueprint;
 
+    [SerializeField] private float _steps;
+
     private List<Part> _parts;
 
     private void Awake()
@@ -28,8 +30,16 @@ public class ProceduralBody : MonoBehaviour
 
     private void FixedUpdate()
     {
-        // store positions
-        // predict velocity and gravity
-        // 
+        float dt = Time.fixedDeltaTime / _steps;
+
+        for (int i = 0; i < _steps; i++)
+        {
+            // store positions
+            // predict velocity and gravity
+            foreach (Part part in _parts)
+            {
+                part.Predict(dt);
+            }
+        }
     }
 }

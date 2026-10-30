@@ -24,9 +24,9 @@ public class Part
     }
 
 
-    public void Predict()
+    public void Predict(float dt)
     {
-        Velocity += Physics.gravity * Time.fixedDeltaTime;
+        Velocity += Physics.gravity * dt;
 
         PrevPosition = Position;
         Position += Velocity * Time.fixedDeltaTime;
