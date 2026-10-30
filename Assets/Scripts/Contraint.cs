@@ -1,3 +1,5 @@
+using System;
+using Unity.Collections;
 using UnityEngine;
 
 namespace Constraint 
@@ -29,6 +31,13 @@ namespace Constraint
 
         public override void Apply(float dt)
         {
+            Vector3 diff = _p2.Position - _p1.Position;
+            float error = Vector3.Magnitude(diff) - _distance;
+
+            if (error == 0)
+                return;
+
+            float correction = error / (_p1.InverseMass + _p2.InverseMass + _compliance / Mathf.Sqrt(dt));
 
         }
     }
