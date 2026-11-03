@@ -1,5 +1,3 @@
-using System;
-using Unity.Collections;
 using UnityEngine;
 
 namespace Constraint 
@@ -38,7 +36,7 @@ namespace Constraint
                 return;
 
             float correction = error / (_p1.InverseMass + _p2.InverseMass + _compliance / Mathf.Sqrt(dt));
-
+            
         }
     }
 }
