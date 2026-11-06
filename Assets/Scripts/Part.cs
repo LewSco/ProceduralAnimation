@@ -31,4 +31,9 @@ public class Part
         PrevPosition = Position;
         Position += Velocity * Time.fixedDeltaTime;
     }
+
+    public void UpdateVelocity(float dt) 
+    {
+        Velocity = (Position - PrevPosition) / dt;
+    }
 }
