@@ -95,7 +95,7 @@ public class LegParams : ChunkParams
     [SerializeField][Range(0, 180)] private float _driftAngle = 90;
 
     private List<Part> _parts;
-    private List<int> _jointIndexs; 
+    private List<int> _guideIndices; 
 
     public LegParams() { _compliance = 0f; }
 
@@ -103,7 +103,7 @@ public class LegParams : ChunkParams
     {
         BluePart curr = _root;
         _parts = new List<Part>() { new(curr) };
-        _jointIndexs = new();
+        _guideIndices = new();
 
         while (curr.transform.childCount > 0)
         {
@@ -111,7 +111,7 @@ public class LegParams : ChunkParams
             _parts.Add(new(curr));
 
             if (_guideJoints.Contains(curr))
-                _jointIndexs.Add(_parts.Count - 1);
+                _guideIndices.Add(_parts.Count - 1);
         }
         
         return _parts;
@@ -144,7 +144,7 @@ public class LegParams : ChunkParams
     public List<AbstractContraint> GenerateJointConstraints(Orientation bodyOri) 
     {
         List<AbstractContraint> cons = new List<AbstractContraint>();
-        foreach (int index in _jointIndexs) 
+        foreach (int index in _guideIndices) 
         {
             cons.Add(new Pole(_parts[index], _parts[index - 1], _parts[index + 1],
                     bodyOri, _looseness, _straightFraction, _driftAngle));
