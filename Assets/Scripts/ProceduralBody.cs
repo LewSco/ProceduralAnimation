@@ -29,7 +29,7 @@ public class ProceduralBody : MonoBehaviour
 
         foreach (var bluePart in _blueprint)
         {
-            _parts.Add(new Part(bluePart.transform.position, bluePart.Mass, bluePart.CollisionRadius, bluePart.name));
+            _parts.Add(new Part(bluePart));
         }
     }
 
@@ -50,5 +50,29 @@ public class ProceduralBody : MonoBehaviour
             foreach (Part part in _parts)
                 part.UpdateVelocity(dt);
         }
+    }
+}
+
+public class Orientation 
+{
+    private Part _front, _backLeft, _backRight;
+    private Quaternion _rotation;
+
+    public Quaternion Rotation { get { return _rotation; } }
+
+    public Orientation(Part front, Part backLeft, Part backRight)
+    {
+        _front = front;
+        _backLeft = backLeft;
+        _backRight = backRight;
+
+        Update();
+    }
+
+    public void Update() 
+    {
+        Vector3 forward = _front.Position - (_backLeft.Position + (_backRight.Position - _backLeft.Position) / 2);
+        Vector3 up = Vector3.Cross(forward, _backRight.Position - _backLeft.Position);
+        _rotation = Quaternion.LookRotation(forward, up);
     }
 }

@@ -1,4 +1,6 @@
+using Unity.VisualScripting;
 using UnityEngine;
+using static UnityEngine.GraphicsBuffer;
 
 namespace Constraint 
 {
@@ -20,11 +22,11 @@ namespace Constraint
         private Part _p1, _p2;
         private float _distance;
 
-        public Distance(float compliance, float distance, Part p1, Part p2) : base(compliance) 
+        public Distance(float compliance, Part p1, Part p2) : base(compliance) 
         {
             _p1 = p1;
             _p2 = p2;
-            _distance = distance;
+            _distance = Vector3.Magnitude(p2.Position - p1.Position);
         }
 
         public override void Apply(float dt)
@@ -51,13 +53,13 @@ namespace Constraint
 
     public class Target : AbstractContraint
     {
-        private Part _p;
-        private Vector3 _target;
+        protected Part _p;
+        protected Vector3 _target;
 
-        public Target(float compliance, Part part) : base(compliance)
+        public Target(float compliance, Part part, Vector3 target) : base(compliance)
         {
             _p = part;
-            _target = _p.Position;
+            _target = target;
         }
 
         public override void Apply(float dt)
@@ -108,7 +110,70 @@ namespace Constraint
                     _p.Position += direction * distance;
                 }
             }
-            
+        }
+    }
+
+    public class Pole : Target
+    {
+
+        private Part _conA, _conB;
+        private Orientation _bodyOri;
+
+        private Vector3 _localDir;
+        private float _dist;
+
+        private float _straightThreshold, _driftLimit;
+
+        public Pole(Part joint, Part conA, Part conB, Orientation bodyOri, 
+            float compliance, float straightfraction, float driftAngle) : 
+            base(compliance, joint, Vector3.zero)
+        {
+            _conA = conA;
+            _conB = conB;
+            _bodyOri = bodyOri;
+
+            Vector3 offset = Offset(out Vector3 closestPoint);
+
+            _localDir = Quaternion.Inverse(_bodyOri.Rotation) * offset.normalized;
+            _dist = offset.magnitude;
+
+            _straightThreshold = Mathf.Min((joint.Position - conA.Position).magnitude, 
+                (conB.Position - joint.Position).magnitude) 
+                * straightfraction;
+            _driftLimit = Mathf.Cos(driftAngle * Mathf.Deg2Rad);
+        }
+
+        private Vector3 ClosestPoint()
+        {
+            Vector3 dir = Vector3.Normalize(_conB.Position - _conA.Position);
+            return _conA.Position + dir * Vector3.Dot(dir, _p.Position - _conA.Position);
+        }
+
+        private Vector3 Offset(out Vector3 closestPoint) 
+        {
+            closestPoint = ClosestPoint();
+            Vector3 offset = _p.Position - closestPoint;
+
+            return offset;
+        }
+
+        public override void Apply(float dt)
+        {
+            Vector3 offset = Offset(out Vector3 closestPoint);
+
+            Vector3 dir = Vector3.Normalize(_conB.Position - _conA.Position);
+
+            Vector3 restWorldDir = _bodyOri.Rotation * _localDir;
+            float leanDif = Vector3.Dot(restWorldDir, dir);
+            Vector3 worldDir = (restWorldDir - dir * leanDif).normalized;
+
+            if (offset.magnitude < _straightThreshold ||
+                Vector3.Dot(offset.normalized, worldDir) < _driftLimit)
+                _target = closestPoint + worldDir * _dist;
+            else
+                _target = closestPoint + offset.normalized * _dist;
+
+            base.Apply(dt);
         }
     }
 }
