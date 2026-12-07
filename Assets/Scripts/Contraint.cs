@@ -4,11 +4,11 @@ using static UnityEngine.GraphicsBuffer;
 
 namespace Constraint 
 {
-    public abstract class AbstractContraint
+    public abstract class AbstractConstraint
     {
         protected float _compliance;
 
-        protected AbstractContraint(float compliance)
+        protected AbstractConstraint(float compliance)
         {
             _compliance = compliance;
         }
@@ -17,7 +17,7 @@ namespace Constraint
     }
 
 
-    public class Distance : AbstractContraint
+    public class Distance : AbstractConstraint
     {
         private Part _p1, _p2;
         private float _distance;
@@ -51,7 +51,7 @@ namespace Constraint
         }
     }
 
-    public class Target : AbstractContraint
+    public class Target : AbstractConstraint
     {
         protected Part _p;
         protected Vector3 _target;
@@ -83,7 +83,7 @@ namespace Constraint
         }
     }
 
-    public class Collision : AbstractContraint
+    public class Collision : AbstractConstraint
     {
         private Part _p;
         private SphereCollider _sharedCollider;

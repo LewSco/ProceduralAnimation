@@ -8,6 +8,28 @@ public class BlueChunk : MonoBehaviour
     [SerializeField] private ChunkType _chunkType;
     [SerializeReference] private ChunkParams _chunkParams;
 
+    public List<Part> GenerateParts() 
+    {
+        if (_chunkParams == null)
+            throw new System.InvalidOperationException("Chunk Parts Generation Failure: chunkParams are null!");
+
+        return _chunkParams.GenerateParts();
+    }
+
+    public List<AbstractConstraint> GenerateConstraints(int terrainLayer, SphereCollider sharedSphere, 
+        Orientation bodyOri = null) 
+    {
+        List<AbstractConstraint> cons = new List<AbstractConstraint>();
+
+        if (_chunkParams == null)
+            throw new System.InvalidOperationException("Chunk Constraints Generation Failure: chunkParams are null!");
+
+        cons = _chunkParams.GenerateConstraints(bodyOri);
+        cons.AddRange(_chunkParams.GenerateCollisions(terrainLayer, sharedSphere));
+
+        return cons;
+    }
+
     private void OnValidate()
     {
         switch (_chunkType) 
@@ -40,9 +62,10 @@ public class BlueChunk : MonoBehaviour
 public abstract class ChunkParams
 {
     [SerializeField][Min(0)] protected float _compliance = 0.0001f;
+
     public abstract List<Part> GenerateParts();
-    public abstract List<AbstractContraint> GenerateConstraints();
-    public abstract List<AbstractContraint> GenerateCollisions(int terrainLayer, SphereCollider sharedSphere);
+    public abstract List<AbstractConstraint> GenerateConstraints(Orientation bodyOri = null);
+    public abstract List<AbstractConstraint> GenerateCollisions(int terrainLayer, SphereCollider sharedSphere);
 }
 
 [System.Serializable]
@@ -56,6 +79,9 @@ public class BodyParams : ChunkParams
     
     public override List<Part> GenerateParts() 
     {
+        if (_frontBlue == null || _backLeftBlue == null || _backRightBlue == null)
+            throw new System.InvalidOperationException("Body Parts Generation Failure: one or more blue parts are null!");
+
         _frontPart = new(_frontBlue);
         _backLeftPart = new(_backLeftBlue);
         _backRightPart = new(_backRightBlue);
@@ -63,9 +89,12 @@ public class BodyParams : ChunkParams
         return new List<Part>() { _frontPart, _backLeftPart, _backRightPart };
     }
 
-    public override List<AbstractContraint> GenerateConstraints()
+    public override List<AbstractConstraint> GenerateConstraints(Orientation bodyOri = null)
     {
-        return new List<AbstractContraint>()
+        if (_frontPart == null || _backLeftPart == null || _backRightPart == null)
+            throw new System.InvalidOperationException("Body Constraints Generation Failure: one or more body parts are null!");
+
+        return new List<AbstractConstraint>()
         {
             new Distance(_compliance, _frontPart, _backLeftPart),
             new Distance(_compliance, _backLeftPart, _backRightPart),
@@ -73,9 +102,12 @@ public class BodyParams : ChunkParams
         };
     }
 
-    public override List<AbstractContraint> GenerateCollisions(int terrainLayer, SphereCollider sharedSphere)
+    public override List<AbstractConstraint> GenerateCollisions(int terrainLayer, SphereCollider sharedSphere)
     {
-        return new List<AbstractContraint>() 
+        if (_frontPart == null || _backLeftPart == null || _backRightPart == null)
+            throw new System.InvalidOperationException("Body Collision Generation Failure: one or more body parts are null!");
+
+        return new List<AbstractConstraint>() 
         {
             new Collision(_frontPart, terrainLayer, sharedSphere),
             new Collision(_backLeftPart, terrainLayer, sharedSphere),
@@ -95,9 +127,12 @@ public class LegParams : ChunkParams
     [SerializeField][Range(0, 180)] private float _driftAngle = 90;
 
     private List<Part> _parts;
-    private List<int> _guideIndices; 
+    private List<int> _guideIndices;
 
-    public LegParams() { _compliance = 0f; }
+    public LegParams() 
+    {
+        _compliance = 0f; // leg default
+    }
 
     public override List<Part> GenerateParts()
     {
@@ -117,23 +152,45 @@ public class LegParams : ChunkParams
         return _parts;
     }
 
-    public override List<AbstractContraint> GenerateConstraints()
+    public override List<AbstractConstraint> GenerateConstraints(Orientation bodyOri)
     {
-        List<AbstractContraint> cons = new List<AbstractContraint>();
+        List<AbstractConstraint> cons = new List<AbstractConstraint>();
 
-        for(int i = 1; i < _parts.Count; i++)
+        if (_parts == null)
+            throw new System.InvalidOperationException("Leg Constraints Generation Failure: parts must be generated first!");
+
+        if (bodyOri == null)
+            Debug.LogError("Pole Constraint Generation Failure: body orientation is null!");
+        else 
+            foreach (int index in _guideIndices)
+            {
+                if (!(index < 1 || index >= _parts.Count - 1))
+                    cons.Add(new Pole(_parts[index], _parts[index - 1], _parts[index + 1],
+                        bodyOri, _looseness, _straightFraction, _driftAngle));
+            }
+        
+        if (_compliance > _bendiness)
         {
-            cons.Add(new Distance(_compliance, _parts[i - 1], _parts[i]));
+            cons.AddRange(GenerateDistance());
+            cons.AddRange(GenerateBends());
+        }
+        else
+        {
+            cons.AddRange(GenerateBends());
+            cons.AddRange(GenerateDistance());
         }
 
         return cons;
     }
 
-    public override List<AbstractContraint> GenerateCollisions(int terrainLayer, SphereCollider sharedSphere) 
+    public override List<AbstractConstraint> GenerateCollisions(int terrainLayer, SphereCollider sharedSphere) 
     {
-        List<AbstractContraint> cons = new List<AbstractContraint>();
+        List<AbstractConstraint> cons = new List<AbstractConstraint>();
 
-        for (int i = 0; i < _parts.Count; i++)
+        if (_parts == null)
+            throw new System.InvalidOperationException("Leg Collisions Generation Failure: parts must be generated first!");
+
+        for (int i = 1; i < _parts.Count; i++)
         {
             cons.Add(new Collision(_parts[i], terrainLayer, sharedSphere));
         }
@@ -141,14 +198,21 @@ public class LegParams : ChunkParams
         return cons;
     }
 
-    public List<AbstractContraint> GenerateJointConstraints(Orientation bodyOri) 
+    private List<AbstractConstraint> GenerateDistance() 
     {
-        List<AbstractContraint> cons = new List<AbstractContraint>();
-        foreach (int index in _guideIndices) 
+        List<AbstractConstraint> cons = new List<AbstractConstraint>();
+
+        for (int i = 1; i < _parts.Count; i++)
         {
-            cons.Add(new Pole(_parts[index], _parts[index - 1], _parts[index + 1],
-                    bodyOri, _looseness, _straightFraction, _driftAngle));
+            cons.Add(new Distance(_compliance, _parts[i - 1], _parts[i]));
         }
+
+        return cons;
+    }
+
+    private List<AbstractConstraint> GenerateBends() 
+    {
+        List<AbstractConstraint> cons = new List<AbstractConstraint>();
 
         for (int i = 1; i < _parts.Count - 1; i++)
         {
