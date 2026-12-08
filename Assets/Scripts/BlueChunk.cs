@@ -8,6 +8,8 @@ public class BlueChunk : MonoBehaviour
     [SerializeField] private ChunkType _chunkType;
     [SerializeReference] private ChunkParams _chunkParams;
 
+    public ChunkType Type { get { return _chunkType; } }
+
     public List<Part> GenerateParts() 
     {
         if (_chunkParams == null)
