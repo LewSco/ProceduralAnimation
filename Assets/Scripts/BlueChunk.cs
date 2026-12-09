@@ -18,7 +18,7 @@ public class BlueChunk : MonoBehaviour
         return _chunkParams.GenerateParts();
     }
 
-    public List<AbstractConstraint> GenerateConstraints(int terrainLayer, SphereCollider sharedSphere, 
+    public List<AbstractConstraint> GenerateConstraints(int layerMask, SphereCollider sharedSphere, 
         BodyData bodyData = null) 
     {
         List<AbstractConstraint> cons = new List<AbstractConstraint>();
@@ -27,7 +27,7 @@ public class BlueChunk : MonoBehaviour
             throw new System.InvalidOperationException("Chunk Constraints Generation Failure: chunkParams are null!");
 
         cons = _chunkParams.GenerateConstraints(bodyData);
-        cons.AddRange(_chunkParams.GenerateCollisions(terrainLayer, sharedSphere));
+        cons.AddRange(_chunkParams.GenerateCollisions(layerMask, sharedSphere));
 
         return cons;
     }
@@ -67,7 +67,7 @@ public abstract class ChunkParams
 
     public abstract List<Part> GenerateParts();
     public abstract List<AbstractConstraint> GenerateConstraints(BodyData bodyOri = null);
-    public abstract List<AbstractConstraint> GenerateCollisions(int terrainLayer, SphereCollider sharedSphere);
+    public abstract List<AbstractConstraint> GenerateCollisions(int layerMask, SphereCollider sharedSphere);
 }
 
 [System.Serializable]
@@ -104,16 +104,16 @@ public class BodyParams : ChunkParams
         };
     }
 
-    public override List<AbstractConstraint> GenerateCollisions(int terrainLayer, SphereCollider sharedSphere)
+    public override List<AbstractConstraint> GenerateCollisions(int layerMask, SphereCollider sharedSphere)
     {
         if (_frontPart == null || _backLeftPart == null || _backRightPart == null)
             throw new System.InvalidOperationException("Body Collision Generation Failure: one or more body parts are null!");
 
         return new List<AbstractConstraint>() 
         {
-            new Collision(_frontPart, terrainLayer, sharedSphere),
-            new Collision(_backLeftPart, terrainLayer, sharedSphere),
-            new Collision(_backRightPart, terrainLayer, sharedSphere)
+            new Collision(_frontPart, layerMask, sharedSphere),
+            new Collision(_backLeftPart, layerMask, sharedSphere),
+            new Collision(_backRightPart, layerMask, sharedSphere)
         };
     }
 }
@@ -176,7 +176,6 @@ public class LegParams : ChunkParams
                         bodyData, _looseness, _straightFraction, _driftAngle));
             }
         }
-            
         
         if (_compliance > _bendiness)
         {
@@ -192,7 +191,7 @@ public class LegParams : ChunkParams
         return cons;
     }
 
-    public override List<AbstractConstraint> GenerateCollisions(int terrainLayer, SphereCollider sharedSphere) 
+    public override List<AbstractConstraint> GenerateCollisions(int layerMask, SphereCollider sharedSphere) 
     {
         List<AbstractConstraint> cons = new List<AbstractConstraint>();
 
@@ -201,7 +200,7 @@ public class LegParams : ChunkParams
 
         for (int i = 1; i < _parts.Count; i++)
         {
-            cons.Add(new Collision(_parts[i], terrainLayer, sharedSphere));
+            cons.Add(new Collision(_parts[i], layerMask, sharedSphere));
         }
 
         return cons;

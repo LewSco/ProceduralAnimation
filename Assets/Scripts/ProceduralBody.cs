@@ -6,8 +6,9 @@ public class ProceduralBody : MonoBehaviour
 {
     [SerializeField] private List<BlueChunk> _blueprint;
     [SerializeField][Min(1)] private int _steps;
-    [SerializeField] private int _terrainLayer;
+    [SerializeField] private LayerMask _layerMask;
     [SerializeField] private SphereCollider _sharedSphere;
+    [SerializeField][Range(0, 1)] private float _damping = 0.1f;
 
     private List<Part> _parts;
     
@@ -27,17 +28,19 @@ public class ProceduralBody : MonoBehaviour
             throw new System.InvalidOperationException("Procedural Body Generation Error: Creature body not found!");
 
         _parts.AddRange(body.GenerateParts());
-        _bodyConsts.AddRange(body.GenerateConstraints(_terrainLayer, _sharedSphere, null));
+        _bodyConsts.AddRange(body.GenerateConstraints(_layerMask, _sharedSphere, null));
 
         _bodyData = new BodyData(_parts[0], _parts[1], _parts[2]);
 
         foreach (var chunk in _blueprint)
         {
-            if (chunk == body)
-                continue;
-
-            _parts.AddRange(chunk.GenerateParts());
-            _chunkConsts.AddRange(chunk.GenerateConstraints(_terrainLayer, _sharedSphere, _bodyData));
+            if (chunk != body)
+            {
+                _parts.AddRange(chunk.GenerateParts());
+                _chunkConsts.AddRange(chunk.GenerateConstraints(_layerMask, _sharedSphere, _bodyData));
+            }
+            
+            Destroy(chunk.gameObject);
         }
     }
 
@@ -61,8 +64,25 @@ public class ProceduralBody : MonoBehaviour
                 constraint.Apply(stepDelta);
 
             foreach (Part part in _parts)
-                part.UpdateVelocity(stepDelta);
+                part.UpdateVelocity(stepDelta, _damping);
         }
+
+        
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (_parts == null)
+            return;
+
+        foreach (Part part in _parts)
+            part.DebugDraw();
+
+        foreach (AbstractConstraint constraints in _bodyConsts)
+            constraints.DebugDraw();
+
+        foreach (AbstractConstraint constraints in _chunkConsts)
+            constraints.DebugDraw();
     }
 }
 

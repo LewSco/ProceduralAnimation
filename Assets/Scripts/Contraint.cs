@@ -12,7 +12,8 @@ namespace Constraint
             _compliance = compliance;
         }
 
-        public abstract void Apply(float dt);
+        public abstract void Apply(float stepDelta);
+        public abstract void DebugDraw();
     }
 
 
@@ -48,6 +49,11 @@ namespace Constraint
             _p1.Position += dir * _p1.InverseMass * correction;
             _p2.Position -= dir * _p2.InverseMass * correction;
         }
+
+        public override void DebugDraw()
+        {
+            Gizmos.DrawLine(_p1.Position, _p2.Position);
+        }
     }
 
     public class Target : AbstractConstraint
@@ -80,18 +86,24 @@ namespace Constraint
 
             _p.Position += dir * _p.InverseMass * correction;
         }
+
+        public override void DebugDraw()
+        {
+            Gizmos.DrawCube(_target, Vector3.one * 0.2f);
+            Gizmos.DrawLine(_p.Position, _target);
+        }
     }
 
     public class Collision : AbstractConstraint
     {
         private Part _p;
         private SphereCollider _sharedCollider;
-        private float _layer;
+        private int _layerMask;
 
-        public Collision(Part part, float layer, SphereCollider collider) : base(0)
+        public Collision(Part part, int layer, SphereCollider collider) : base(0)
         {
             _p = part;
-            _layer = layer;
+            _layerMask = layer;
             _sharedCollider = collider;
         }
 
@@ -100,7 +112,7 @@ namespace Constraint
             if (_p.Pinned)
                 return;
 
-            Collider[] collisions = Physics.OverlapSphere(_p.Position, _p.CollisionRadius, 0);
+            Collider[] collisions = Physics.OverlapSphere(_p.Position, _p.CollisionRadius, _layerMask);
             _sharedCollider.radius = _p.CollisionRadius;
 
             foreach (Collider collider in collisions) 
@@ -112,6 +124,11 @@ namespace Constraint
                     _p.Position += direction * distance;
                 }
             }
+        }
+
+        public override void DebugDraw()
+        {
+            Gizmos.DrawWireSphere(_p.Position, _p.CollisionRadius);
         }
     }
 
@@ -177,6 +194,11 @@ namespace Constraint
 
             base.Apply(stepDelta);
         }
+
+        public override void DebugDraw()
+        {
+            base.DebugDraw();
+        }
     }
 
     public class RootPin : AbstractConstraint 
@@ -199,6 +221,10 @@ namespace Constraint
         public override void Apply(float stepDelta) 
         {
             _p.Position = (_bodyData.Rotation * _pinPoint) + _bodyData.Center;
+        }
+        public override void DebugDraw()
+        {
+            Gizmos.DrawWireCube(_p.Position, Vector3.one * 0.6f);
         }
     }
 }

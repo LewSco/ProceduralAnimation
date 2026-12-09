@@ -54,8 +54,14 @@ public class Part
         Position += Velocity * stepDelta;
     }
 
-    public void UpdateVelocity(float stepDelta) 
+    public void UpdateVelocity(float stepDelta, float damping) 
     {
         Velocity = (Position - PrevPosition) / stepDelta;
+        Velocity *= 1 - damping * stepDelta;
+    }
+
+    public void DebugDraw() 
+    {
+        Gizmos.DrawSphere(Position, 0.1f);
     }
 }
