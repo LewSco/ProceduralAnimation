@@ -4,13 +4,25 @@ public class Part
 {
     public Vector3 Position { get; set; }
     public Vector3 PrevPosition { get; set; }
-    public float InverseMass { get; set; }
     public float CollisionRadius { get; set; }
     public string Name { get; set; }
 
     public bool Pinned { get; set; }
 
     public Vector3 Velocity { get; set; }
+
+    private float _inverseMass;
+    public float InverseMass 
+    {
+        get 
+        {
+            return Pinned ? 0 : _inverseMass; 
+        }
+        set 
+        { 
+            _inverseMass = value; 
+        }
+    }
 
 
     public Part(Vector3 pos, float mass, float colRad, string name, bool pinned) 
@@ -33,16 +45,17 @@ public class Part
         Velocity = Vector3.zero;
     }
 
-    public void Predict(float dt)
+    public void Predict(float stepDelta)
     {
-        Velocity += Physics.gravity * dt;
+        if (!Pinned)
+            Velocity += Physics.gravity * stepDelta;
 
         PrevPosition = Position;
-        Position += Velocity * Time.fixedDeltaTime;
+        Position += Velocity * stepDelta;
     }
 
-    public void UpdateVelocity(float dt) 
+    public void UpdateVelocity(float stepDelta) 
     {
-        Velocity = (Position - PrevPosition) / dt;
+        Velocity = (Position - PrevPosition) / stepDelta;
     }
 }

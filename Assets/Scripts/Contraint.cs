@@ -1,6 +1,5 @@
-using Unity.VisualScripting;
+using NUnit.Framework.Internal.Commands;
 using UnityEngine;
-using static UnityEngine.GraphicsBuffer;
 
 namespace Constraint 
 {
@@ -96,8 +95,11 @@ namespace Constraint
             _sharedCollider = collider;
         }
 
-        public override void Apply(float dt)
+        public override void Apply(float stepDelta)
         {
+            if (_p.Pinned)
+                return;
+
             Collider[] collisions = Physics.OverlapSphere(_p.Position, _p.CollisionRadius, 0);
             _sharedCollider.radius = _p.CollisionRadius;
 
@@ -117,24 +119,24 @@ namespace Constraint
     {
 
         private Part _conA, _conB;
-        private Orientation _bodyOri;
+        private BodyData _bodyData;
 
         private Vector3 _localDir;
         private float _dist;
 
         private float _straightThreshold, _driftLimit;
 
-        public Pole(Part joint, Part conA, Part conB, Orientation bodyOri, 
+        public Pole(Part joint, Part conA, Part conB, BodyData bodyOri, 
             float compliance, float straightfraction, float driftAngle) : 
             base(compliance, joint, Vector3.zero)
         {
             _conA = conA;
             _conB = conB;
-            _bodyOri = bodyOri;
+            _bodyData = bodyOri;
 
             Vector3 offset = Offset(out Vector3 closestPoint);
 
-            _localDir = Quaternion.Inverse(_bodyOri.Rotation) * offset.normalized;
+            _localDir = Quaternion.Inverse(_bodyData.Rotation) * offset.normalized;
             _dist = offset.magnitude;
 
             _straightThreshold = Mathf.Min((joint.Position - conA.Position).magnitude, 
@@ -157,13 +159,13 @@ namespace Constraint
             return offset;
         }
 
-        public override void Apply(float dt)
+        public override void Apply(float stepDelta)
         {
             Vector3 offset = Offset(out Vector3 closestPoint);
 
             Vector3 dir = Vector3.Normalize(_conB.Position - _conA.Position);
 
-            Vector3 restWorldDir = _bodyOri.Rotation * _localDir;
+            Vector3 restWorldDir = _bodyData.Rotation * _localDir;
             float leanDif = Vector3.Dot(restWorldDir, dir);
             Vector3 worldDir = (restWorldDir - dir * leanDif).normalized;
 
@@ -173,7 +175,30 @@ namespace Constraint
             else
                 _target = closestPoint + offset.normalized * _dist;
 
-            base.Apply(dt);
+            base.Apply(stepDelta);
+        }
+    }
+
+    public class RootPin : AbstractConstraint 
+    {
+        private Part _p;
+        private BodyData _bodyData;
+
+        private Vector3 _pinPoint;
+
+        public RootPin(Part p, BodyData bodyData) : base(0) 
+        {
+            _p = p;
+            _p.Pinned = true;
+
+            _bodyData = bodyData;
+            
+            _pinPoint = Quaternion.Inverse(_bodyData.Rotation) * (_p.Position - _bodyData.Center);
+        }
+
+        public override void Apply(float stepDelta) 
+        {
+            _p.Position = (_bodyData.Rotation * _pinPoint) + _bodyData.Center;
         }
     }
 }

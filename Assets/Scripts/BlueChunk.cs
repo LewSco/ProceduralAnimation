@@ -19,14 +19,14 @@ public class BlueChunk : MonoBehaviour
     }
 
     public List<AbstractConstraint> GenerateConstraints(int terrainLayer, SphereCollider sharedSphere, 
-        Orientation bodyOri = null) 
+        BodyData bodyData = null) 
     {
         List<AbstractConstraint> cons = new List<AbstractConstraint>();
 
         if (_chunkParams == null)
             throw new System.InvalidOperationException("Chunk Constraints Generation Failure: chunkParams are null!");
 
-        cons = _chunkParams.GenerateConstraints(bodyOri);
+        cons = _chunkParams.GenerateConstraints(bodyData);
         cons.AddRange(_chunkParams.GenerateCollisions(terrainLayer, sharedSphere));
 
         return cons;
@@ -66,7 +66,7 @@ public abstract class ChunkParams
     [SerializeField][Min(0)] protected float _compliance = 0.0001f;
 
     public abstract List<Part> GenerateParts();
-    public abstract List<AbstractConstraint> GenerateConstraints(Orientation bodyOri = null);
+    public abstract List<AbstractConstraint> GenerateConstraints(BodyData bodyOri = null);
     public abstract List<AbstractConstraint> GenerateCollisions(int terrainLayer, SphereCollider sharedSphere);
 }
 
@@ -91,7 +91,7 @@ public class BodyParams : ChunkParams
         return new List<Part>() { _frontPart, _backLeftPart, _backRightPart };
     }
 
-    public override List<AbstractConstraint> GenerateConstraints(Orientation bodyOri = null)
+    public override List<AbstractConstraint> GenerateConstraints(BodyData bodyData = null)
     {
         if (_frontPart == null || _backLeftPart == null || _backRightPart == null)
             throw new System.InvalidOperationException("Body Constraints Generation Failure: one or more body parts are null!");
@@ -154,22 +154,29 @@ public class LegParams : ChunkParams
         return _parts;
     }
 
-    public override List<AbstractConstraint> GenerateConstraints(Orientation bodyOri)
+    public override List<AbstractConstraint> GenerateConstraints(BodyData bodyData)
     {
         List<AbstractConstraint> cons = new List<AbstractConstraint>();
 
         if (_parts == null)
             throw new System.InvalidOperationException("Leg Constraints Generation Failure: parts must be generated first!");
 
-        if (bodyOri == null)
-            Debug.LogError("Pole Constraint Generation Failure: body orientation is null!");
-        else 
+        if (bodyData == null)
+        {
+            Debug.LogError("Leg Constraint Generation Error: body orientation is null!");
+        }
+        else
+        {
+            cons.Add(new RootPin(_parts[0], bodyData));
+
             foreach (int index in _guideIndices)
             {
                 if (!(index < 1 || index >= _parts.Count - 1))
                     cons.Add(new Pole(_parts[index], _parts[index - 1], _parts[index + 1],
-                        bodyOri, _looseness, _straightFraction, _driftAngle));
+                        bodyData, _looseness, _straightFraction, _driftAngle));
             }
+        }
+            
         
         if (_compliance > _bendiness)
         {

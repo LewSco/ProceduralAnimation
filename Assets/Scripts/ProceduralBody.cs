@@ -13,7 +13,7 @@ public class ProceduralBody : MonoBehaviour
     
     private List<AbstractConstraint> _bodyConsts;
     private List<AbstractConstraint> _chunkConsts;
-    private Orientation _bodyOri;
+    private BodyData _bodyData;
 
     private void Awake()
     {
@@ -29,7 +29,7 @@ public class ProceduralBody : MonoBehaviour
         _parts.AddRange(body.GenerateParts());
         _bodyConsts.AddRange(body.GenerateConstraints(_terrainLayer, _sharedSphere, null));
 
-        _bodyOri = new Orientation(_parts[0], _parts[1], _parts[2]);
+        _bodyData = new BodyData(_parts[0], _parts[1], _parts[2]);
 
         foreach (var chunk in _blueprint)
         {
@@ -37,7 +37,7 @@ public class ProceduralBody : MonoBehaviour
                 continue;
 
             _parts.AddRange(chunk.GenerateParts());
-            _chunkConsts.AddRange(chunk.GenerateConstraints(_terrainLayer, _sharedSphere, _bodyOri));
+            _chunkConsts.AddRange(chunk.GenerateConstraints(_terrainLayer, _sharedSphere, _bodyData));
         }
     }
 
@@ -55,7 +55,7 @@ public class ProceduralBody : MonoBehaviour
             foreach (var constraint in _bodyConsts)
                 constraint.Apply(stepDelta);
 
-            _bodyOri.Update();
+            _bodyData.Update();
 
             foreach (var constraint in _chunkConsts)
                 constraint.Apply(stepDelta);
@@ -66,14 +66,16 @@ public class ProceduralBody : MonoBehaviour
     }
 }
 
-public class Orientation 
+public class BodyData 
 {
     private Part _front, _backLeft, _backRight;
     private Quaternion _rotation;
+    private Vector3 _center;
 
+    public Vector3 Center { get { return _center;  } }
     public Quaternion Rotation { get { return _rotation; } }
 
-    public Orientation(Part front, Part backLeft, Part backRight)
+    public BodyData(Part front, Part backLeft, Part backRight)
     {
         _front = front;
         _backLeft = backLeft;
@@ -84,6 +86,8 @@ public class Orientation
 
     public void Update()
     {
+        _center = (_front.Position + _backLeft.Position + _backRight.Position) / 3;
+
         Vector3 forward = _front.Position - (_backLeft.Position + (_backRight.Position - _backLeft.Position) / 2);
         Vector3 up = Vector3.Cross(forward, _backRight.Position - _backLeft.Position);
         _rotation = Quaternion.LookRotation(forward, up);
