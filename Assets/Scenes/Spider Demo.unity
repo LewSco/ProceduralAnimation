@@ -383,6 +383,17 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!114 &594008733 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7914420435359485682, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
+  m_PrefabInstance: {fileID: 3711388281856470515}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6dd953a8e4327146a637ef953f10673, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BluePart
 --- !u!1 &803088386
 GameObject:
   m_ObjectHideFlags: 0
@@ -409,7 +420,7 @@ Transform:
   m_GameObject: {fileID: 803088386}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0, z: 0}
+  m_LocalPosition: {x: 0, y: 3.53, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -681,6 +692,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Leg (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 9182306025159047188, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
+      propertyPath: managedReferences[8945902778234437698]._straightFraction
+      value: 0.05
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -912,6 +927,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: Leg
       objectReference: {fileID: 0}
+    - target: {fileID: 9182306025159047188, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
+      propertyPath: managedReferences[8945902778234437698]._driftAngle
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 9182306025159047188, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
+      propertyPath: managedReferences[8945902778234437698]._straightFraction
+      value: 0.05
+      objectReference: {fileID: 0}
+    - target: {fileID: 9182306025159047188, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
+      propertyPath: managedReferences[8945902778234437698]._guideJoints.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9182306025159047188, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
+      propertyPath: 'managedReferences[8945902778234437698]._guideJoints.Array.data[0]'
+      value: 
+      objectReference: {fileID: 594008733}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

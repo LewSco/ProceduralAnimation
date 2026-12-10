@@ -131,6 +131,12 @@ public class LegParams : ChunkParams
     private List<Part> _parts;
     private List<int> _guideIndices;
 
+    public Target FootTarget 
+    {
+        get; 
+        private set; 
+    }
+
     public LegParams() 
     {
         _compliance = 0f; // leg default

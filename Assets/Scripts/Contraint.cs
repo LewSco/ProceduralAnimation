@@ -137,62 +137,68 @@ namespace Constraint
 
         private Part _conA, _conB;
         private BodyData _bodyData;
-
-        private Vector3 _localDir;
-        private float _dist;
+        // the pole targets rest direction relative to body space
+        private Vector3 _localTargetDir;
+        // the a to b line direction in body space
+        private Vector3 _localABDir;
+        // targets rest distance from the close point on a to b
+        private float _targetDist;
+        
 
         private float _straightThreshold, _driftLimit;
 
-        public Pole(Part joint, Part conA, Part conB, BodyData bodyOri, 
-            float compliance, float straightfraction, float driftAngle) : 
-            base(compliance, joint, Vector3.zero)
+        public Pole(Part joint, Part conA, Part conB, BodyData bodyData, 
+            float compliance, float straightFraction, float driftAngle) : 
+            base(compliance, joint, joint.Position)
         {
             _conA = conA;
             _conB = conB;
-            _bodyData = bodyOri;
+            _bodyData = bodyData;
 
-            Vector3 offset = Offset(out Vector3 closestPoint);
+            Vector3 currABDir = Vector3.Normalize(_conB.Position - _conA.Position);
+            Vector3 bendLine = BendLine(currABDir, out Vector3 closestPoint);
 
-            _localDir = Quaternion.Inverse(_bodyData.Rotation) * offset.normalized;
-            _dist = offset.magnitude;
+            _localTargetDir = Quaternion.Inverse(_bodyData.Rotation) * bendLine.normalized;
+            _localABDir = Quaternion.Inverse(_bodyData.Rotation) * currABDir;
+            _targetDist = bendLine.magnitude;
 
             _straightThreshold = Mathf.Min((joint.Position - conA.Position).magnitude, 
-                (conB.Position - joint.Position).magnitude) 
-                * straightfraction;
+                (conB.Position - joint.Position).magnitude)
+                * straightFraction;
+
             _driftLimit = Mathf.Cos(driftAngle * Mathf.Deg2Rad);
-        }
-
-        private Vector3 ClosestPoint()
-        {
-            Vector3 dir = Vector3.Normalize(_conB.Position - _conA.Position);
-            return _conA.Position + dir * Vector3.Dot(dir, _p.Position - _conA.Position);
-        }
-
-        private Vector3 Offset(out Vector3 closestPoint) 
-        {
-            closestPoint = ClosestPoint();
-            Vector3 offset = _p.Position - closestPoint;
-
-            return offset;
         }
 
         public override void Apply(float stepDelta)
         {
-            Vector3 offset = Offset(out Vector3 closestPoint);
+            Vector3 currABDir = Vector3.Normalize(_conB.Position - _conA.Position);
+            Vector3 bendLine = BendLine(currABDir, out Vector3 closestPoint);
 
-            Vector3 dir = Vector3.Normalize(_conB.Position - _conA.Position);
+            Vector3 abDir = _bodyData.Rotation * _localABDir;
 
-            Vector3 restWorldDir = _bodyData.Rotation * _localDir;
-            float leanDif = Vector3.Dot(restWorldDir, dir);
-            Vector3 worldDir = (restWorldDir - dir * leanDif).normalized;
+            Vector3 targetDir = Quaternion.FromToRotation(abDir, currABDir) * (_bodyData.Rotation * _localTargetDir);
 
-            if (offset.magnitude < _straightThreshold ||
-                Vector3.Dot(offset.normalized, worldDir) < _driftLimit)
-                _target = closestPoint + worldDir * _dist;
+
+            if (bendLine.magnitude < _straightThreshold ||
+                Vector3.Dot(bendLine.normalized, targetDir) < _driftLimit)
+                _target = closestPoint + targetDir * _targetDist;
             else
-                _target = closestPoint + offset.normalized * _dist;
+                _target = closestPoint + bendLine.normalized * _targetDist;
 
             base.Apply(stepDelta);
+        }
+
+        private Vector3 ClosestPoint(Vector3 currABDir)
+        {
+            return _conA.Position + currABDir * Vector3.Dot(currABDir, _p.Position - _conA.Position);
+        }
+
+        private Vector3 BendLine(Vector3 currABDir, out Vector3 closestPoint)
+        {
+            closestPoint = ClosestPoint(currABDir);
+            Vector3 bendLine = _p.Position - closestPoint;
+
+            return bendLine;
         }
 
         public override void DebugDraw()
@@ -205,7 +211,6 @@ namespace Constraint
     {
         private Part _p;
         private BodyData _bodyData;
-
         private Vector3 _pinPoint;
 
         public RootPin(Part p, BodyData bodyData) : base(0) 
