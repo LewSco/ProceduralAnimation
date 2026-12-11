@@ -383,17 +383,6 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!114 &594008733 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7914420435359485682, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
-  m_PrefabInstance: {fileID: 3711388281856470515}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e6dd953a8e4327146a637ef953f10673, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BluePart
 --- !u!1 &803088386
 GameObject:
   m_ObjectHideFlags: 0
@@ -468,7 +457,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bba6a854d692d8146998dff7db6025f4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CreatureMovement
-  _footRange: 1
+  _footRange: 2
+  _moveSpeed: 8
+  _rotationSpeed: 100
 --- !u!1001 &903025338
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -941,22 +932,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Leg
       objectReference: {fileID: 0}
-    - target: {fileID: 9182306025159047188, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
-      propertyPath: managedReferences[8945902778234437698]._driftAngle
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9182306025159047188, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
-      propertyPath: managedReferences[8945902778234437698]._straightFraction
-      value: 0.05
-      objectReference: {fileID: 0}
-    - target: {fileID: 9182306025159047188, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
-      propertyPath: managedReferences[8945902778234437698]._guideJoints.Array.size
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 9182306025159047188, guid: 908e900992e036e4e9ed31669681ee36, type: 3}
-      propertyPath: 'managedReferences[8945902778234437698]._guideJoints.Array.data[0]'
-      value: 
-      objectReference: {fileID: 594008733}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -970,9 +945,17 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 803088387}
     m_Modifications:
+    - target: {fileID: 1124257756510099312, guid: 00e0eb73ed6bf17469c763bc1f7af2d0, type: 3}
+      propertyPath: managedReferences[8945902778234437697]._compliance
+      value: 0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 1124257756510099312, guid: 00e0eb73ed6bf17469c763bc1f7af2d0, type: 3}
+      propertyPath: managedReferences[8945902778234437697]._targetCompliance
+      value: 0.05
+      objectReference: {fileID: 0}
     - target: {fileID: 1282642231984144936, guid: 00e0eb73ed6bf17469c763bc1f7af2d0, type: 3}
       propertyPath: _pinned
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3147410155303627884, guid: 00e0eb73ed6bf17469c763bc1f7af2d0, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1016,11 +999,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3314176730015448508, guid: 00e0eb73ed6bf17469c763bc1f7af2d0, type: 3}
       propertyPath: _pinned
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4141133708971492879, guid: 00e0eb73ed6bf17469c763bc1f7af2d0, type: 3}
       propertyPath: _pinned
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6850999761050422804, guid: 00e0eb73ed6bf17469c763bc1f7af2d0, type: 3}
       propertyPath: m_Name
