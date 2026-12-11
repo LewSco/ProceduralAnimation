@@ -17,12 +17,12 @@ namespace Constraint
     }
 
 
-    public class Distance : AbstractConstraint
+    public class DistanceConstraint : AbstractConstraint
     {
         private Part _p1, _p2;
         private float _distance;
 
-        public Distance(float compliance, Part p1, Part p2) : base(compliance) 
+        public DistanceConstraint(float compliance, Part p1, Part p2) : base(compliance) 
         {
             _p1 = p1;
             _p2 = p2;
@@ -56,12 +56,25 @@ namespace Constraint
         }
     }
 
-    public class Target : AbstractConstraint
+    public class TargetConstraint : AbstractConstraint
     {
         protected Part _p;
         protected Vector3 _target;
 
-        public Target(float compliance, Part part, Vector3 target) : base(compliance)
+        public Vector3 Target 
+        {
+            get 
+            { 
+                return _target;
+            }
+
+            set
+            {
+                _target = value;
+            } 
+        }
+
+        public TargetConstraint(float compliance, Part part, Vector3 target) : base(compliance)
         {
             _p = part;
             _target = target;
@@ -94,13 +107,13 @@ namespace Constraint
         }
     }
 
-    public class Collision : AbstractConstraint
+    public class CollisionConstraint : AbstractConstraint
     {
         private Part _p;
         private SphereCollider _sharedCollider;
         private int _layerMask;
 
-        public Collision(Part part, int layer, SphereCollider collider) : base(0)
+        public CollisionConstraint(Part part, int layer, SphereCollider collider) : base(0)
         {
             _p = part;
             _layerMask = layer;
@@ -132,7 +145,7 @@ namespace Constraint
         }
     }
 
-    public class Pole : Target
+    public class PoleConstraint : TargetConstraint
     {
 
         private Part _conA, _conB;
@@ -147,7 +160,7 @@ namespace Constraint
 
         private float _straightThreshold, _driftLimit;
 
-        public Pole(Part joint, Part conA, Part conB, BodyData bodyData, 
+        public PoleConstraint(Part joint, Part conA, Part conB, BodyData bodyData, 
             float compliance, float straightFraction, float driftAngle) : 
             base(compliance, joint, joint.Position)
         {
@@ -207,13 +220,13 @@ namespace Constraint
         }
     }
 
-    public class RootPin : AbstractConstraint 
+    public class BodyPinConstraint : AbstractConstraint 
     {
         private Part _p;
         private BodyData _bodyData;
         private Vector3 _pinPoint;
 
-        public RootPin(Part p, BodyData bodyData) : base(0) 
+        public BodyPinConstraint(Part p, BodyData bodyData) : base(0) 
         {
             _p = p;
             _p.Pinned = true;

@@ -1,7 +1,7 @@
 using UnityEngine;
 using Constraint;
 using System.Collections.Generic;
-using Collision = Constraint.Collision;
+using CollisionConstraint = Constraint.CollisionConstraint;
 
 public class BlueChunk : MonoBehaviour
 {
@@ -9,6 +9,21 @@ public class BlueChunk : MonoBehaviour
     [SerializeReference] private ChunkParams _chunkParams;
 
     public ChunkType Type { get { return _chunkType; } }
+
+    public List<TargetConstraint> Targets 
+    {
+        get 
+        {
+            List<TargetConstraint> targets = new List<TargetConstraint>();
+
+            if (_chunkType == ChunkType.Body)
+                targets.AddRange((_chunkParams as BodyParams).BodyTargets);
+            if (_chunkType == ChunkType.Leg)
+                targets.Add((_chunkParams as LegParams).FootTarget);
+
+            return targets;
+        }
+    }
 
     public List<Part> GenerateParts() 
     {
@@ -77,7 +92,15 @@ public class BodyParams : ChunkParams
     [SerializeField] private BluePart _backLeftBlue;
     [SerializeField] private BluePart _backRightBlue;
 
+    [SerializeField] private float _targetCompliance;
+
     private Part _frontPart, _backLeftPart, _backRightPart;
+
+    public List<TargetConstraint> BodyTargets 
+    {
+        get;
+        private set;
+    }
     
     public override List<Part> GenerateParts() 
     {
@@ -96,12 +119,21 @@ public class BodyParams : ChunkParams
         if (_frontPart == null || _backLeftPart == null || _backRightPart == null)
             throw new System.InvalidOperationException("Body Constraints Generation Failure: one or more body parts are null!");
 
-        return new List<AbstractConstraint>()
+        List<AbstractConstraint> constraints = new List<AbstractConstraint>();
+
+        BodyTargets = new List<TargetConstraint>() 
         {
-            new Distance(_compliance, _frontPart, _backLeftPart),
-            new Distance(_compliance, _backLeftPart, _backRightPart),
-            new Distance(_compliance, _backRightPart, _frontPart)
+            new (_targetCompliance, _frontPart, _frontPart.Position),
+            new (_targetCompliance, _backLeftPart, _backLeftPart.Position),
+            new (_targetCompliance, _backRightPart, _backRightPart.Position)
         };
+
+        constraints.AddRange(BodyTargets);
+        constraints.Add(new DistanceConstraint(_compliance, _frontPart, _backLeftPart));
+        constraints.Add(new DistanceConstraint(_compliance, _backLeftPart, _backRightPart));
+        constraints.Add(new DistanceConstraint(_compliance, _backRightPart, _frontPart));
+
+        return constraints;
     }
 
     public override List<AbstractConstraint> GenerateCollisions(int layerMask, SphereCollider sharedSphere)
@@ -111,9 +143,9 @@ public class BodyParams : ChunkParams
 
         return new List<AbstractConstraint>() 
         {
-            new Collision(_frontPart, layerMask, sharedSphere),
-            new Collision(_backLeftPart, layerMask, sharedSphere),
-            new Collision(_backRightPart, layerMask, sharedSphere)
+            new CollisionConstraint(_frontPart, layerMask, sharedSphere),
+            new CollisionConstraint(_backLeftPart, layerMask, sharedSphere),
+            new CollisionConstraint(_backRightPart, layerMask, sharedSphere)
         };
     }
 }
@@ -125,13 +157,14 @@ public class LegParams : ChunkParams
     [SerializeField] private List<BluePart> _guideJoints;
     [SerializeField][Min(0)] private float _bendiness = 0.002f; // bend compliance
     [SerializeField][Min(0)] private float _looseness = 0.01f; // pole compliance
+    [SerializeField][Min(0)] private float _footSlide = 0.001f; // foot compliance
     [SerializeField][Range(0, 1)] private float _straightFraction = 0.05f;
     [SerializeField][Range(0, 180)] private float _driftAngle = 90;
 
     private List<Part> _parts;
     private List<int> _guideIndices;
 
-    public Target FootTarget 
+    public TargetConstraint FootTarget 
     {
         get; 
         private set; 
@@ -173,16 +206,21 @@ public class LegParams : ChunkParams
         }
         else
         {
-            cons.Add(new RootPin(_parts[0], bodyData));
+            cons.Add(new BodyPinConstraint(_parts[0], bodyData));
 
             foreach (int index in _guideIndices)
             {
                 if (!(index < 1 || index >= _parts.Count - 1))
-                    cons.Add(new Pole(_parts[index], _parts[index - 1], _parts[index + 1],
+                    cons.Add(new PoleConstraint(_parts[index], _parts[index - 1], _parts[index + 1],
                         bodyData, _looseness, _straightFraction, _driftAngle));
             }
         }
-        
+
+        TargetConstraint footTrg = new TargetConstraint(_footSlide, _parts[^1], _parts[^1].Position);
+
+        cons.Add(footTrg);
+        FootTarget = footTrg;
+
         if (_compliance > _bendiness)
         {
             cons.AddRange(GenerateDistance());
@@ -206,7 +244,7 @@ public class LegParams : ChunkParams
 
         for (int i = 1; i < _parts.Count; i++)
         {
-            cons.Add(new Collision(_parts[i], layerMask, sharedSphere));
+            cons.Add(new CollisionConstraint(_parts[i], layerMask, sharedSphere));
         }
 
         return cons;
@@ -218,7 +256,7 @@ public class LegParams : ChunkParams
 
         for (int i = 1; i < _parts.Count; i++)
         {
-            cons.Add(new Distance(_compliance, _parts[i - 1], _parts[i]));
+            cons.Add(new DistanceConstraint(_compliance, _parts[i - 1], _parts[i]));
         }
 
         return cons;
@@ -230,7 +268,7 @@ public class LegParams : ChunkParams
 
         for (int i = 1; i < _parts.Count - 1; i++)
         {
-            cons.Add(new Distance(_bendiness, _parts[i - 1], _parts[i + 1]));
+            cons.Add(new DistanceConstraint(_bendiness, _parts[i - 1], _parts[i + 1]));
         }
 
         return cons;

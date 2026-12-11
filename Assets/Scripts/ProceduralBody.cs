@@ -11,16 +11,34 @@ public class ProceduralBody : MonoBehaviour
     [SerializeField][Range(0, 1)] private float _damping = 0.1f;
 
     private List<Part> _parts;
-    
     private List<AbstractConstraint> _bodyConsts;
     private List<AbstractConstraint> _chunkConsts;
-    private BodyData _bodyData;
+    public BodyData Data 
+    {
+        get;
+        private set;
+    }
+    public List<TargetConstraint> BodyTargets
+    {
+        get;
+        private set;
+    }
+
+    public List<TargetConstraint> FootTargets
+    {  
+        get; 
+        private set; 
+    }
+    
 
     private void Awake()
     {
         _parts = new List<Part>();
         _bodyConsts = new List<AbstractConstraint>();
         _chunkConsts = new List<AbstractConstraint>();
+
+        BodyTargets = new List<TargetConstraint>();
+        FootTargets = new List<TargetConstraint>(); 
 
         BlueChunk body = _blueprint.Find(c => c.Type == BlueChunk.ChunkType.Body);
 
@@ -29,15 +47,19 @@ public class ProceduralBody : MonoBehaviour
 
         _parts.AddRange(body.GenerateParts());
         _bodyConsts.AddRange(body.GenerateConstraints(_layerMask, _sharedSphere, null));
+        BodyTargets.AddRange(body.Targets);
 
-        _bodyData = new BodyData(_parts[0], _parts[1], _parts[2]);
+        Data = new BodyData(_parts[0], _parts[1], _parts[2]);
 
         foreach (var chunk in _blueprint)
         {
             if (chunk != body)
             {
                 _parts.AddRange(chunk.GenerateParts());
-                _chunkConsts.AddRange(chunk.GenerateConstraints(_layerMask, _sharedSphere, _bodyData));
+                _chunkConsts.AddRange(chunk.GenerateConstraints(_layerMask, _sharedSphere, Data));
+
+                if (chunk.Type == BlueChunk.ChunkType.Leg)
+                    FootTargets.Add(chunk.Targets[0]);
             }
             
             Destroy(chunk.gameObject);
@@ -58,7 +80,7 @@ public class ProceduralBody : MonoBehaviour
             foreach (var constraint in _bodyConsts)
                 constraint.Apply(stepDelta);
 
-            _bodyData.Update();
+            Data.Update();
 
             foreach (var constraint in _chunkConsts)
                 constraint.Apply(stepDelta);
@@ -104,12 +126,22 @@ public class BodyData
         Update();
     }
 
+    public BodyData(Vector3 frontPos, Vector3 backLeftPos, Vector3 backRightPos)
+    {
+        CalculateData(frontPos, backLeftPos, backRightPos);
+    }
+
     public void Update()
     {
-        _center = (_front.Position + _backLeft.Position + _backRight.Position) / 3;
+        CalculateData(_front.Position, _backLeft.Position, _backRight.Position);
+    }
 
-        Vector3 forward = _front.Position - (_backLeft.Position + (_backRight.Position - _backLeft.Position) / 2);
-        Vector3 up = Vector3.Cross(forward, _backRight.Position - _backLeft.Position);
+    public void CalculateData(Vector3 frontPos, Vector3 backLeftPos, Vector3 backRightPos) 
+    {
+        _center = (frontPos + backLeftPos + backRightPos) / 3;
+
+        Vector3 forward = frontPos - (backLeftPos + (backRightPos - backLeftPos) / 2);
+        Vector3 up = Vector3.Cross(forward, backRightPos - backLeftPos);
         _rotation = Quaternion.LookRotation(forward, up);
     }
 }

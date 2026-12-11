@@ -58,10 +58,12 @@ MonoBehaviour:
         _root: {fileID: 5937880557535231300}
         _guideJoints:
         - {fileID: 7914420435359485682}
+        - {fileID: 8749105716994922483}
         _bendiness: 0.002
         _looseness: 0.01
+        _footSlide: 0.001
         _straightFraction: 0.05
-        _driftAngle: 90
+        _driftAngle: 0
 --- !u!1 &7206846377464748202
 GameObject:
   m_ObjectHideFlags: 0
