@@ -2,6 +2,16 @@ using Constraint;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// still to do:
+///  - Stepping arc animation.
+///  - Control for staggered stepping to avoid every foot moving together.
+///  - Have feet check for ground to work on uneven terrain and look for best spot to stand.
+///  - Add actual 3D model of a creature and figure out how to link it up.
+///  - adjust leg constraint compliance and part mass to give desired look
+///  - add more complex body morement controls that add a more weighty look to the body as it moves.
+/// </summary>
+
 public class ProceduralBody : MonoBehaviour
 {
     [SerializeField] private List<BlueChunk> _blueprint;
